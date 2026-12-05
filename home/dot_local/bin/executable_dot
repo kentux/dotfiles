@@ -81,7 +81,12 @@ case $cmd in
     [ -f "$cfg" ] && die "la couche $name existe déjà ($cfg)"
     src=$HOME/git/dotfiles-$name
     # Le repo de la couche contient son .chezmoi.toml.tmpl qui fixe sourceDir.
-    chezmoi --config "$cfg" --source "$src" init "$url"
+    if [ -d "$src/.git" ]; then
+      # Déjà cloné (ex. travaillé avant d'être appliqué) : on le réutilise.
+      chezmoi --config "$cfg" --source "$src" init
+    else
+      chezmoi --config "$cfg" --source "$src" init "$url"
+    fi
     printf 'Couche %s prête (%s). Vérifie avec : dot -l %s diff\n' "$name" "$src" "$name" >&2
     ;;
   apply|diff|status|update|verify|managed|doctor)
