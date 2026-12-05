@@ -67,3 +67,5 @@ CONTEXT.md                    # glossaire
 - [0001 — chezmoi pour les dotfiles, le gestionnaire natif pour les paquets](docs/adr/0001-chezmoi-pour-les-dotfiles-nix-pour-les-paquets.md)
 - [0002 — Couches symétriques](docs/adr/0002-couches-symetriques.md)
 - [0003 — modify_ et CLI pour les fichiers mutables](docs/adr/0003-modify-et-cli-pour-les-fichiers-mutables.md)
+
+Nouvelle machine ou nouvelle couche : [docs/nouveau-poste.md](docs/nouveau-poste.md).
