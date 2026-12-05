@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# chezmoi modify_ : ~/.claude/settings.json est réécrit par Claude Code lui-même
+# (thème, /config, permissions…). On ne fusionne donc QUE les clés gérées par
+# la couche perso ; tout le reste (y compris les clés d'autres couches) est conservé.
+# stdin = contenu actuel (vide au premier apply), stdout = nouveau contenu.
+set -euo pipefail
+
+current=$(cat)
+[[ -n ${current//[[:space:]]/} ]] || current='{}'
+
+guard="$HOME/.claude/hooks/secret-guard.sh"
+
+jq --arg statusline "$HOME/.claude/statusline.sh" --arg guard "$guard" '
+  .model = "opus"
+  | .statusLine = {type: "command", command: $statusline}
+  | .enabledPlugins = ((.enabledPlugins // {}) + {"frontend-design@claude-plugins-official": true})
+  # Hook secret-guard : retire notre entrée éventuelle puis la rajoute (idempotent,
+  # sans toucher aux hooks ajoutés ailleurs).
+  | .hooks.UserPromptSubmit = (
+      [(.hooks.UserPromptSubmit // [])[]
+        | select([.hooks[]?.command] | index($guard) | not)]
+      + [{hooks: [{type: "command", command: $guard}]}]
+    )
+' <<<"$current"

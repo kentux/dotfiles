@@ -1,0 +1,11 @@
+{{- /* Skills tiers → ~/.agents/skills/<nom>, depuis .chezmoidata/skills.yaml */ -}}
+{{- range $name, $src := .skillSources }}
+{{-   range $path := $src.pick }}
+[{{ printf ".agents/skills/%s" (base $path) | quote }}]
+  type = "archive"
+  url = {{ printf "https://github.com/%s/archive/%s.tar.gz" $src.repo $src.ref | quote }}
+  stripComponents = {{ add 1 (len (splitList "/" $path)) }}
+  include = [{{ printf "*/%s/**" $path | quote }}]
+  exact = true
+{{   end }}
+{{- end }}

@@ -1,0 +1,7 @@
+# Confs d'un outil déployées seulement là où l'outil est installé.
+{{ if not (lookPath "claude") }}
+.claude
+{{ end }}
+{{ if not (lookPath "copilot") }}
+.copilot
+{{ end }}

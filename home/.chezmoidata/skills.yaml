@@ -1,0 +1,9 @@
+# Skills tiers, épinglés sur un commit. Seuls les skills listés sont extraits.
+# Pour en ajouter un : l'ajouter à `pick` ET créer les symlink_<skill> dans
+# dot_claude/skills/ et dot_copilot/skills/ (contenu : ../../.agents/skills/<skill>).
+skillSources:
+  mattpocock:
+    repo: mattpocock/skills
+    ref: 72188b29f453b07d5759c56e303e1542cb1cea92
+    pick:
+      - skills/engineering/grill-with-docs
