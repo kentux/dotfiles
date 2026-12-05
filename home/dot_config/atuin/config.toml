@@ -1,0 +1,4 @@
+# Atuin — géré par chezmoi (couche perso).
+dialect = "us"
+style = "compact"
+show_preview = true

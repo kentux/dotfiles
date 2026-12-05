@@ -1,0 +1,37 @@
+# ~/.zshrc — géré par chezmoi (couche perso). Modifier via `chezmoi edit ~/.zshrc`.
+#
+# Volontairement minimal : toute la conf vit dans ~/.zshrc.d/*.zsh, sourcés par
+# ordre lexical. C'est le point d'extension des couches : chaque couche dépose
+# ses propres fichiers (perso 10–49, couches supérieures 50–89, 90+ = en dernier).
+
+# Homebrew (macOS) : à initialiser avant tout le reste pour avoir PATH et HOMEBREW_PREFIX.
+if [[ -z $HOMEBREW_PREFIX ]]; then
+  for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+    [[ -x $_brew ]] && { eval "$($_brew shellenv)"; break; }
+  done
+  unset _brew
+fi
+
+# Préfixes où chercher plugins et complétions, quel que soit le gestionnaire de
+# paquets (Nix, Homebrew, système). Ordre = priorité décroissante.
+typeset -gaU DOT_PREFIXES
+DOT_PREFIXES=(${(Oa)${(z)NIX_PROFILES}} $HOMEBREW_PREFIX /usr/local /usr)
+DOT_PREFIXES=(${^DOT_PREFIXES}(N-/))   # -/ : suit les symlinks (profils Nix)
+
+# dot_source <plugin> : source le premier <plugin>.zsh trouvé dans DOT_PREFIXES.
+# Gère les dispositions Nix (share/zsh/plugins/<p>/) et Homebrew (share/<p>/).
+dot_source() {
+  local p=$1 prefix f
+  for prefix in $DOT_PREFIXES; do
+    for f in $prefix/share/zsh/plugins/$p/$p.zsh $prefix/share/$p/$p.zsh; do
+      [[ -r $f ]] && { source $f; return 0; }
+    done
+  done
+  return 1
+}
+
+# dot_has <cmd> : vrai si la commande existe.
+dot_has() { (( $+commands[$1] )) }
+
+for _f in ~/.zshrc.d/*.zsh(N); do source $_f; done
+unset _f
