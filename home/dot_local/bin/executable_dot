@@ -1,0 +1,93 @@
+#!/bin/sh
+# dot — applique les couches de dotfiles (une instance chezmoi par couche).
+#
+# Couches :
+#   perso   config ~/.config/chezmoi/chezmoi.toml        (toujours appliquée en premier)
+#   <nom>   config ~/.config/chezmoi-<nom>/chezmoi.toml  (ordre alphabétique ensuite)
+# Chaque config porte son sourceDir (~/git/dotfiles, ~/git/dotfiles-<nom>) et son
+# propre état chezmoi. Un fichier appartient à une seule couche, sauf les modify_
+# qui ne fusionnent que leurs propres clés.
+#
+# Usage :
+#   dot [apply|diff|status|update|verify|managed|doctor] [args]   toutes les couches
+#   dot [-l <couche>] <commande chezmoi> [args]                     une couche (perso par défaut)
+#   dot init <couche> <url-du-repo>                                 ajoute une couche
+#   dot layers                                                      liste les couches
+set -eu
+
+cfg_home=${XDG_CONFIG_HOME:-$HOME/.config}
+
+die() { printf 'dot: %s\n' "$*" >&2; exit 1; }
+
+command -v chezmoi >/dev/null 2>&1 || die "chezmoi introuvable dans le PATH"
+
+# Chemin de la config d'une couche.
+config_of() {
+  if [ "$1" = perso ]; then
+    printf '%s/chezmoi/chezmoi.toml' "$cfg_home"
+  else
+    printf '%s/chezmoi-%s/chezmoi.toml' "$cfg_home" "$1"
+  fi
+}
+
+# Couches présentes, dans l'ordre d'application.
+layers() {
+  [ -f "$(config_of perso)" ] && echo perso
+  for f in "$cfg_home"/chezmoi-*/chezmoi.toml; do
+    [ -f "$f" ] || continue
+    d=${f%/chezmoi.toml}
+    echo "${d##*/chezmoi-}"
+  done | sort
+}
+
+run_layer() {
+  layer=$1; shift
+  cfg=$(config_of "$layer")
+  [ -f "$cfg" ] || die "couche inconnue : $layer (pas de $cfg)"
+  chezmoi --config "$cfg" "$@"
+}
+
+run_all() {
+  found=
+  for layer in $(layers); do
+    found=1
+    printf '\033[1m── %s\033[0m\n' "$layer" >&2
+    run_layer "$layer" "$@"
+  done
+  [ -n "$found" ] || die "aucune couche initialisée (chezmoi init --source ~/git/dotfiles)"
+}
+
+layer=
+if [ "${1:-}" = -l ]; then
+  [ $# -ge 2 ] || die "-l attend un nom de couche"
+  layer=$2; shift 2
+fi
+
+cmd=${1:-apply}
+[ $# -gt 0 ] && shift
+
+case $cmd in
+  layers)
+    for l in $(layers); do
+      src=$(run_layer "$l" source-path 2>/dev/null || echo '?')
+      printf '%-10s %s\n' "$l" "$src"
+    done
+    ;;
+  init)
+    [ $# -eq 2 ] || die "usage : dot init <couche> <url-du-repo>"
+    name=$1 url=$2
+    case $name in perso|*[!a-z0-9-]*|'') die "nom de couche invalide : $name" ;; esac
+    cfg=$(config_of "$name")
+    [ -f "$cfg" ] && die "la couche $name existe déjà ($cfg)"
+    src=$HOME/git/dotfiles-$name
+    # Le repo de la couche contient son .chezmoi.toml.tmpl qui fixe sourceDir.
+    chezmoi --config "$cfg" --source "$src" init "$url"
+    printf 'Couche %s prête (%s). Vérifie avec : dot -l %s diff\n' "$name" "$src" "$name" >&2
+    ;;
+  apply|diff|status|update|verify|managed|doctor)
+    if [ -n "$layer" ]; then run_layer "$layer" "$cmd" "$@"; else run_all "$cmd" "$@"; fi
+    ;;
+  *)
+    run_layer "${layer:-perso}" "$cmd" "$@"
+    ;;
+esac
